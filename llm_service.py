@@ -27,8 +27,17 @@ def generate_answer(question: str, context: str) -> str:
         return "오류: GOOGLE_API_KEY가 설정되지 않았습니다."
 
     os.environ["GOOGLE_API_KEY"] = api_key
-    llm = ChatGoogleGenerativeAI(model=config.GEMINI_MODEL, temperature=0.1)
     prompt = ChatPromptTemplate.from_template(SYSTEM_PROMPT)
+
+    # 최종적으로 Gemini API에 넘길 프롬프트를 파이참 실행 창(콘솔)에 출력
+    final_prompt_text = prompt.format(context=context, question=question)
+    print("\n" + "=" * 60)
+    print("📤 [Gemini API 최종 전달 프롬프트]")
+    print("=" * 60)
+    print(final_prompt_text)
+    print("=" * 60 + "\n")
+
+    llm = ChatGoogleGenerativeAI(model=config.GEMINI_MODEL, temperature=0.1)
     chain = prompt | llm | StrOutputParser()
 
     return chain.invoke({"context": context, "question": question})
