@@ -1,4 +1,5 @@
 import os
+import time
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
@@ -40,4 +41,16 @@ def generate_answer(question: str, context: str) -> str:
     llm = ChatGoogleGenerativeAI(model=config.GEMINI_MODEL, temperature=0.1)
     chain = prompt | llm | StrOutputParser()
 
-    return chain.invoke({"context": context, "question": question})
+    # API 호출 안정성을 위한 예외 처리 및 1회 자동 재시도
+    for attempt in range(2):
+        try:
+            return chain.invoke({"context": context, "question": question})
+        except Exception as e:
+            error_msg = str(e)
+            print(f"⚠️ Gemini API 호출 오류 (시도 {attempt + 1}/2): {error_msg}")
+            if "429" in error_msg or "RESOURCE_EXHAUSTED" in error_msg:
+                if attempt == 0:
+                    time.sleep(3)
+                    continue
+                return "현재 Gemini API 무료 호출 한도(분당 요청 수)를 초과했습니다. 약 10초 뒤에 다시 질문해 주세요."
+            return f"답변 생성 중 일시적인 API 오류가 발생했습니다. 잠시 후 다시 시도해 주세요. (상세: {error_msg})"
