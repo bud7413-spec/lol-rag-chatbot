@@ -39,7 +39,7 @@ RAG 챗봇의 지식 베이스를 구축하기 위해 리그 오브 레전드(Le
 - 수집 소스코드 위치: GitHub 저장소 내 `data/lol_data_collector.py` 및 `data/build_rag_dataset.py`
 - 세부 수집 경로(공식 URL 및 엔드포인트):
   - 최신 패치 버전 조회: `https://leagueoflegends.com`
-  - 챔피언 전체 도감: `https://leagueoflegends.com{version}/data/ko_KR/championFull.json`
+  - 챔피언 전체 도감: `https://ddragon.leagueoflegends.com/cdn/16.23.1/data/ko_KR/championFull.json`
   - 아이템 전체 도감: `https://leagueoflegends.com{version}/data/ko_KR/item.json`
   - 룬(특성) 전체 도감: `https://leagueoflegends.com{version}/data/ko_KR/runesReforged.json`
 
