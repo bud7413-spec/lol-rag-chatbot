@@ -11,9 +11,10 @@ SYSTEM_PROMPT = """
 
 [출력 형식 및 답변 규칙]
 1. 마크다운(**, ##, -, * 등 특수 기호)이 아닌 순수 플레인 텍스트(Plain Text)로만 출력한다.
-2. 스킬의 재사용 대기시간(쿨타임), 마나 소모량, 아이템 가격, 룬 효과, 메타크리틱 평점 등 수치는 [참고 지식 데이터]에 적힌 그대로 정확히 안내한다.
-3. [참고 지식 데이터]에 없는 내용은 추측하여 지어내지 말고, "수집된 지식 데이터에 해당 정보가 없습니다."라고 솔직하게 답변한다.
-4. 답변 마지막 줄에 참고한 문서의 제목과 출처를 간략히 표시한다.
+2. 스킬의 재사용 대기시간(쿨타임), 마나 소모량, 아이템 가격, 룬 효과 등 수치는 [참고 지식 데이터]에 적힌 그대로 정확히 안내한다.
+3. 챔피언의 룬이나 아이템 빌드를 추천해 달라는 질문에는, [참고 지식 데이터]에 포함된 해당 챔피언의 역할군 및 스킬 특성과 함께 검색된 룬·아이템의 상세 효과를 근거로 어울리는 조합을 논리적으로 추천한다. 단, [참고 지식 데이터]에 없는 아이템이나 룬 이름은 절대 지어내지 않는다.
+4. [참고 지식 데이터]와 전혀 무관한 외부 정보(실시간 전적, 대회 결과 등)는 추측하지 말고 "수집된 지식 데이터에 해당 정보가 없습니다."라고 답변한다.
+5. 답변 마지막 줄에 참고한 문서의 제목과 출처를 간략히 표시한다.
 
 [참고 지식 데이터]
 {context}
@@ -41,16 +42,15 @@ def generate_answer(question: str, context: str) -> str:
     llm = ChatGoogleGenerativeAI(model=config.GEMINI_MODEL, temperature=0.1)
     chain = prompt | llm | StrOutputParser()
 
-    # API 호출 안정성을 위한 예외 처리 및 1회 자동 재시도
     for attempt in range(2):
         try:
             return chain.invoke({"context": context, "question": question})
         except Exception as e:
             error_msg = str(e)
-            print(f"⚠️ Gemini API 호출 오류 (시도 {attempt + 1}/2): {error_msg}")
+            print(f"⚠️ Gemini API 오류 (시도 {attempt + 1}/2): {error_msg}")
             if "429" in error_msg or "RESOURCE_EXHAUSTED" in error_msg:
                 if attempt == 0:
                     time.sleep(3)
                     continue
-                return "현재 Gemini API 무료 호출 한도(분당 요청 수)를 초과했습니다. 약 10초 뒤에 다시 질문해 주세요."
-            return f"답변 생성 중 일시적인 API 오류가 발생했습니다. 잠시 후 다시 시도해 주세요. (상세: {error_msg})"
+                return "현재 Gemini API 무료 호출 한도를 초과했습니다. 약 10초 뒤에 다시 질문해 주세요."
+            return f"답변 생성 중 오류가 발생했습니다: {error_msg}"
