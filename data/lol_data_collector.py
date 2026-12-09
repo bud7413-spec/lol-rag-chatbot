@@ -11,7 +11,7 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # 1. 저장할 폴더 초기화 및 생성
 OUTPUT_DIR = "lol_knowledge_base"
-for sub in ["champions", "items", "runes", "metacritic"]:
+for sub in ["champions", "items", "runes"]:
     target_dir = f"{OUTPUT_DIR}/{sub}"
     shutil.rmtree(target_dir, ignore_errors=True)
     os.makedirs(target_dir, exist_ok=True)
@@ -39,7 +39,7 @@ def restore_from_local_backup(backup_file="rag_knowledge_dataset.json"):
     with open(backup_file, "r", encoding="utf-8") as f:
         dataset = json.load(f)
 
-    counts = {"champion": 0, "item": 0, "rune": 0, "metacritic": 0}
+    counts = {"champion": 0, "item": 0, "rune": 0}
     for item in dataset:
         cat = item.get("category", "")
         content = item.get("content", "")
@@ -50,7 +50,6 @@ def restore_from_local_backup(backup_file="rag_knowledge_dataset.json"):
             "champion": "champions",
             "item": "items",
             "rune": "runes",
-            "metacritic": "metacritic"
         }
         if cat in folder_map:
             save_path = os.path.join(OUTPUT_DIR, folder_map[cat], fname)
@@ -63,13 +62,11 @@ def restore_from_local_backup(backup_file="rag_knowledge_dataset.json"):
 
 
 # ---------------------------------------------------------
-# 2. 라이엇 공식 서버 및 CDN 연결 시도 (SSL 검증 우회 적용)
+# 2. 라이엇 공식 서버(Riot Data Dragon API) 연결 및 최신 패치 확인
 # ---------------------------------------------------------
-print("⏳ 데이터 서버 연결 및 최신 패치 버전 확인 중...")
+print("⏳ 라이엇 공식 데이터 서버 연결 및 최신 패치 버전 확인 중...")
 
 riot_host = ".".join(["ddragon", "leagueoflegends", "com"])
-mc_host = ".".join(["www", "metacritic", "com"])
-
 SERVER_CANDIDATES = [
     (
         "라이엇 공식 서버",
@@ -106,7 +103,7 @@ if not DDRAGON_BASE:
     exit(0)
 
 # ---------------------------------------------------------
-# 3. 롤 챔피언 도감 전체 수집 (160명+ 전체 정상 수집)
+# 3. 롤 챔피언 도감 전체 수집 (173명 전체 정상 수집)
 # ---------------------------------------------------------
 print("⏳ 전체 챔피언 도감 수집 시작...")
 champ_resp = requests.get(f"{DDRAGON_BASE}/championFull.json", headers=HEADERS, timeout=25, verify=False)
@@ -155,7 +152,7 @@ for champ_key, info in champ_data.items():
 print(f"✅ 롤 챔피언 도감 {champ_count}명 저장 완료!")
 
 # ---------------------------------------------------------
-# 4. 전체 아이템 데이터 수집
+# 4. 전체 아이템 데이터 수집 (소환사의 협곡 기준 254건)
 # ---------------------------------------------------------
 print("⏳ 전체 아이템 데이터 수집 중...")
 item_resp = requests.get(f"{DDRAGON_BASE}/item.json", headers=HEADERS, timeout=20, verify=False)
@@ -193,7 +190,7 @@ for i_id, info in items_data.items():
 print(f"✅ 전체 아이템 {item_count}건 저장 완료!")
 
 # ---------------------------------------------------------
-# 5. 전체 룬 데이터 수집
+# 5. 전체 룬 데이터 수집 (62건)
 # ---------------------------------------------------------
 print("⏳ 전체 룬 데이터 수집 중...")
 rune_resp = requests.get(f"{DDRAGON_BASE}/runesReforged.json", headers=HEADERS, timeout=20, verify=False)
@@ -224,76 +221,4 @@ for tree in runes_tree:
             rune_count += 1
 
 print(f"✅ 전체 룬 {rune_count}건 저장 완료!")
-
-# ---------------------------------------------------------
-# 6. 메타크리틱(Metacritic) 리그 오브 레전드 평점 및 리뷰 수집
-# ---------------------------------------------------------
-print("\n⏳ 메타크리틱(Metacritic) 리그 오브 레전드 평점 및 리뷰 수집 중...")
-METACRITIC_BASE = "https://metacritic.com"
-METACRITIC_HEADERS = {
-    **HEADERS,
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-    "Accept-Language": "en-US,en;q=0.9",
-    "Referer": "https://metacritic.com/"
-}
-
-
-def extract_json_ld(soup):
-    for script in soup.find_all("script", type="application/ld+json"):
-        try:
-            data = json.loads(script.string)
-            if isinstance(data, dict) and data.get("name"):
-                return data
-        except (json.JSONDecodeError, TypeError):
-            continue
-    return {}
-
-
-mc_count = 0
-target_url = f"{METACRITIC_BASE}/game/league-of-legends/"
-try:
-    resp = requests.get(target_url, headers=METACRITIC_HEADERS, timeout=10, verify=False)
-    if resp.status_code == 200:
-        soup = BeautifulSoup(resp.text, "html.parser")
-        meta_data = extract_json_ld(soup)
-
-        title = clean_html(meta_data.get("name", "League of Legends"))
-        description = clean_html(meta_data.get("description", "설명 없음"))
-        release_date = meta_data.get("datePublished", "정보 없음")
-        genres = ", ".join(meta_data.get("genre", [])) if isinstance(meta_data.get("genre"), list) else str(meta_data.get("genre", "정보 없음"))
-
-        agg_rating = meta_data.get("aggregateRating", {})
-        metascore = agg_rating.get("ratingValue", "점수 없음")
-        review_count = agg_rating.get("reviewCount", 0)
-
-        user_score_tag = soup.find("div", class_=re.compile(r"c-siteReviewScore_user"))
-        user_score = clean_html(user_score_tag.get_text()) if user_score_tag else "점수 없음"
-
-        lines = [
-            "[출처: Metacritic]",
-            f"작품명: {title}",
-            f"출시일: {release_date}",
-            f"장르: {genres}",
-            f"메타스코어 (전문가 평점): {metascore} / 100 (리뷰 {review_count}개 기준)",
-            f"유저 스코어 (사용자 평점): {user_score} / 10",
-            f"\n[작품 요약]\n{description}",
-            f"\n원본 링크: {target_url}"
-        ]
-
-        review_blocks = soup.find_all("div", class_=re.compile(r"c-siteReview_quote"))
-        if review_blocks:
-            lines.append("\n[주요 평론가 한줄평]")
-            for idx, block in enumerate(review_blocks[:5], 1):
-                lines.append(f"{idx}. {clean_html(block.get_text())}")
-
-        with open(f"{OUTPUT_DIR}/metacritic/메타크리틱_League of Legends.txt", "w", encoding="utf-8") as f:
-            f.write("\n".join(lines))
-
-        mc_count += 1
-        print(f"✅ 메타크리틱 [{title}] 저장 완료 (메타스코어: {metascore})")
-except Exception as e:
-    print(f"⚠️ 메타크리틱 수집 건너뜀: {e}")
-
-
-print(f"\n🎉 총 {champ_count + item_count + rune_count + mc_count}건의 롤 챔피언 도감 및 메타크리틱 데이터 수집 완료!")
-
+print(f"\n🎉 총 {champ_count + item_count + rune_count}건의 롤 공식 도감 데이터 수집 완료!")
