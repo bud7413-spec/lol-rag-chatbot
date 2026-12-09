@@ -53,7 +53,9 @@ RAG 챗봇의 지식 베이스를 구축하기 위해 리그 오브 레전드(Le
 
 ### 2.2 지식 구축을 위한 JSON 스키마
 
-수집된 3개 카테고리의 원천 데이터를 단일 벡터 데이터베이스에서 효율적으로 검색하고 출처를 명확히 추적하기 위해 표준화된 JSON 스키마를 정의했다. 재가공 스크립트(`data/build_rag_dataset.py`)를 통해 각 문서의 고유 식별자와 메타데이터를 파싱하여 `data/rag_knowledge_dataset.json`으로 변환한 뒤, 임베딩 모듈(`embedding_service.py`)에서 한국어 임베딩 모델(`jhgan/ko-sroberta-multitask`)을 이용해 ChromaDB에 인덱싱했다.
+수집된 3개 카테고리의 원천 데이터를 단일 벡터 데이터베이스에서 효율적으로 검색하고 출처를 명확히 추적하기 위해 표준화된 JSON 스키마를 정의했다. 원본 API의 JSON 데이터에는 챔피언명, 쿨타임, 스킬 효과 등이 여러 하위 키로 흩어져 있어, 생성형 AI가 문맥을 혼동하지 않고 정확히 이해할 수 있도록 순수 파이썬 문자열 포맷팅(f-string) 코드로 항목별 라벨을 붙여 하나의 읽기 좋은 구조화 텍스트(`content`)로 정리했다.
+
+재가공 스크립트(`data/build_rag_dataset.py`)를 통해 각 문서의 고유 식별자와 메타데이터를 파싱하여 `data/rag_knowledge_dataset.json`으로 변환한 뒤, 임베딩 모듈(`embedding_service.py`)에서 한국어 임베딩 모델(`jhgan/ko-sroberta-multitask`)을 이용해 ChromaDB에 인덱싱했다.
 
 ```json
 {
@@ -70,15 +72,22 @@ RAG 챗봇의 지식 베이스를 구축하기 위해 리그 오브 레전드(Le
 }
 ```
 
-- 원천 데이터의 JSON 스키마 매핑 과정:
-  1. `data/lol_data_collector.py`가 `championFull.json`에서 추출한 `name`, `title`, `tags`, `lore`, `passive`, `spells(cooldownBurn, costBurn, description)` 필드를 결합하여 `[기준 패치]`, `챔피언명`, `역할군`, `배경 스토리`, `[스킬 상세 정보]` 형식의 구조화된 텍스트로 변환한다.
-  2. `data/build_rag_dataset.py`가 생성된 텍스트 본문을 읽어 JSON의 `content` 값에 매핑하고, 파일명과 본문 헤더에서 챔피언 영문 키(`alias`)와 출처(`source`)를 추출하여 `id`, `title`, `metadata` 필드에 대응시킨다.
+- 원천 API JSON과 `content` 필드의 1:1 코드 매핑 증명 (AI 미사용):
+  `content` 내부의 모든 한국어 텍스트(배경 스토리, 스킬 설명, 쿨타임, 소모값)는 AI가 생성한 문장이 아니라, 라이엇 공식 한국어 엔드포인트(`ko_KR/championFull.json`)가 제공하는 원문 JSON 키 값을 파이썬 코드로 결합한 결과물이다.
+  - `[기준: 16.23.1 패치]` ← `versions.json`의 최신 패치 버전 문자열 매핑
+  - `챔피언명: 가렌 (Garen) - 데마시아의 힘` ← 원천 JSON의 `name`, `id`, `title` 키 매핑
+  - `역할군: Fighter, Tank` ← 원천 JSON의 `tags` 배열 매핑
+  - `배경 스토리: 가렌은 불굴의 선봉대를 이끄는...` ← 원천 JSON의 `lore` 한국어 원문 그대로 매핑
+  - `재사용 대기시간(쿨타임): 22/19.5/17/14.5/12초` ← 원천 JSON `spells` 배열의 `cooldownBurn` 값 매핑
+  - `소모값: 0` / `효과: ...` ← 원천 JSON `spells` 배열의 `costBurn` 및 `description` 원문 매핑
+
 - 스키마 필드 정의:
   - `id`: 벡터 DB 중복 적재를 방지하고 검색 결과를 식별하기 위한 고유 문자열 키이다.
   - `category`: 문서를 `champion`, `item`, `rune`으로 분류하는 도메인 구분자이다.
   - `title`: 챔피언명, 아이템명 등 핵심 개체명을 저장하며 하이브리드 검색 시 키워드 매칭 기준으로 활용한다.
-  - `content`: 수집 및 정제된 원천 데이터가 구조화된 본문 텍스트로, 임베딩 벡터화 대상이자 LLM에 전달되는 핵심 근거 컨텍스트이다.
+  - `content`: 흩어진 공식 원천 JSON 키를 AI가 명확히 해석할 수 있도록 라벨링하여 구조화한 본문 텍스트로, 임베딩 벡터화 대상이자 LLM에 전달되는 핵심 근거 컨텍스트이다.
   - `metadata`: 데이터 출처(`source`), 원본 파일명(`file_name`), 영문 별칭(`alias`) 등 출처 검증용 부가 속성을 보관한다.
+
 
 
 ## 3. 지침
