@@ -32,10 +32,10 @@
 
 RAG 챗봇의 지식 베이스를 구축하기 위해 리그 오브 레전드(League of Legends)의 원작 개발사 및 배급사인 라이엇 게임즈(Riot Games)가 공식 제공하는 정적 데이터 API인 **Riot Data Dragon**에서 총 489건의 데이터를 수집했다. Riot Data Dragon은 라이엇 게임즈 공식 개발자 포털(Riot Developer Portal)을 통해 전 세계 서드파티 서비스와 통계 사이트에 표준 게임 데이터를 공급하는 공식 CDN 서비스로, 실제 라이브 서버에 적용되는 패치 버전과 100% 동기화된 가장 공신력 높은 원천 데이터 출처이다.
 
-데이터 수집 스크립트(`data/lol_data_collector.py`)를 통해 각 공식 엔드포인트에 HTTP 요청을 보내 원천 JSON 데이터를 확보한 뒤, 정규표현식과 `BeautifulSoup`을 이용해 HTML 태그(`<br>`, `<font>` 등)를 정제하고 소환사의 협곡 기준 유효 데이터만 선별하여 저장했다.
+특히 데이터 구축 과정에서 생성형 AI를 통한 합성이나 가공을 일절 배제하고, 순수 파이썬 수집 스크립트(`data/lol_data_collector.py`)를 통해 각 공식 엔드포인트에 직접 HTTP 요청을 보내 원천 JSON 데이터를 확보했다. 이후 정규표현식과 `BeautifulSoup` 파싱 로직만을 사용하여 HTML 태그(`<br>`, `<font>` 등)를 정제하고 소환사의 협곡 기준 유효 데이터만 선별해 원본 그대로 저장했다.
 
 - 총 데이터 건수: 489건 (챔피언 173건, 아이템 254건, 룬 62건)
-- 데이터 출처 및 공신력: 라이엇 게임즈(Riot Games) 공식 개발자 지원 정적 데이터 서버(Riot Data Dragon API)에서 직접 수집하여, 비공식 위키나 커뮤니티 자료와 달리 개발사 공식 수치와 일치하는 최고 수준의 데이터 신뢰성을 확보했다.
+- 데이터 출처 및 무결성 확보: 라이엇 게임즈(Riot Games) 공식 개발자 지원 정적 데이터 서버(Riot Data Dragon API)에서 직접 수집했으며, AI 생성 데이터가 아닌 공식 원천 데이터만을 순수 파이썬 코드로 정제하여 최고 수준의 데이터 신뢰성과 무결성을 확보했다.
 - 수집 소스코드 위치: GitHub 저장소 내 `data/lol_data_collector.py` 및 `data/build_rag_dataset.py`
 - 세부 수집 경로(공식 URL 및 엔드포인트):
   - 최신 패치 버전 조회: `https://leagueoflegends.com`
@@ -48,6 +48,7 @@ RAG 챗봇의 지식 베이스를 구축하기 위해 리그 오브 레전드(Le
 | 챔피언 (Champion) | 173건 | `championFull.json` 내 `data` 객체 | 챔피언명, 영문 키, 역할군, 배경 스토리, 패시브 및 Q/W/E/R 스킬 쿨타임·소모값·효과 | Riot Data Dragon (공식) |
 | 아이템 (Item) | 254건 | `item.json` 내 `maps["11"]` 활성 항목 | 아이템명, 총 가격, 조합비, 하위 조합 재료, 상위 업그레이드 아이템, 상세 능력치 | Riot Data Dragon (공식) |
 | 룬 (Rune) | 62건 | `runesReforged.json` 내 `slots` 배열 | 룬 빌드 분류, 룬 이름, 간단 설명, 상세 발동 조건 및 효과 | Riot Data Dragon (공식) |
+
 
 
 ### 2.2 지식 구축을 위한 JSON 스키마
