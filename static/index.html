@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LoL 지식 백과사전 AI 챗봇</title>
+    <link rel="icon" href="data:,">
     <style>
         body { font-family: 'Malgun Gothic', sans-serif; background-color: #091428; color: #f0e6d2; margin: 0; display: flex; justify-content: center; height: 100vh; }
         .chat-container { width: 100%; max-width: 720px; background-color: #0a1428; border: 1px solid #c8aa6e; display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; }
@@ -24,13 +25,13 @@
     <div class="chat-container">
         <div class="header">
             <h1>리그 오브 레전드(LoL) 지식 백과사전 AI 챗봇</h1>
-            <p>챔피언 스킬, 아이템 조합, 룬 효과 및 메타크리틱 평점 질의응답</p>
+            <p>챔피언 스킬, 아이템 조합, 룬 효과 및 맞춤형 빌드 추천 질의응답</p>
         </div>
         <div class="chat-box" id="chat-box">
-            <div class="message bot-msg">안녕하세요! 리그 오브 레전드 챔피언 스킬, 아이템, 룬, 메타크리틱 평가에 대해 궁금한 점을 물어보세요.</div>
+            <div class="message bot-msg">안녕하세요! 리그 오브 레전드 챔피언 스킬, 아이템, 룬 효과 및 챔피언별 추천 빌드에 대해 궁금한 점을 물어보세요.</div>
         </div>
         <div class="input-area">
-            <input type="text" id="question-input" placeholder="질문을 입력하세요 (예: 갈리오 E 쿨타임 알려줘)" onkeypress="if(event.key==='Enter') sendQuestion()">
+            <input type="text" id="question-input" placeholder="질문을 입력하세요 (예: 야스오 패시브 효과 알려줘)" onkeypress="if(event.key==='Enter') sendQuestion()">
             <button onclick="sendQuestion()">전송</button>
         </div>
     </div>
